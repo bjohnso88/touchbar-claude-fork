@@ -388,8 +388,13 @@ enum Renderer {
         var groups: [(label: String, pct: Double?)] = []
         // Old numbers say so rather than passing for current ones.
         if let age = DetailsRenderer.shortAge(u.at) { groups.append((age.uppercased(), nil)) }
-        if let p = u.fiveHour { groups.append(("5H", p)) }
-        if let p = u.week { groups.append(("WK", p)) }
+        // The label carries how long is left of the window, as the details view writes it.
+        func head(_ name: String, _ reset: Double?) -> String {
+            guard let r = reset else { return name }
+            return "\(name) ↻\(DetailsRenderer.resetIn(r))"
+        }
+        if let p = u.fiveHour { groups.append((head("5H", u.fiveReset), p)) }
+        if let p = u.week { groups.append((head("WK", u.weekReset), p)) }
         guard !groups.isEmpty else { return maxX }
 
         func textWidth(_ s: String, _ f: NSFont) -> CGFloat {
