@@ -92,6 +92,8 @@ struct Limits {
     var fiveHour: Double?, fiveReset: Double?
     var week: Double?, weekReset: Double?
     var contextLimit: Int?
+    /// When the usage above was read, if it came from a `/usage` run rather than the status line.
+    var usageFrom: Date?
 
     static func read(sessionId: String, details d: SessionDetails, now: Date = Date(),
                      dir: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/claudebar/status")) -> Limits? {
@@ -170,11 +172,26 @@ enum DetailsRenderer {
         }
         if let used = l?.fiveHour, let reset = l?.fiveReset { limit("5 HOURS", used, reset, joined: false) }
         if let used = l?.week, let reset = l?.weekReset { limit("WEEK", used, reset, joined: l?.fiveHour != nil) }
+        if let at = l?.usageFrom, let age = shortAge(at) {
+            chip("READ", age, joined: true)
+        }
+        if l?.fiveHour == nil, l?.week == nil, ClaudeUsage.isUnavailable {
+            chip("USAGE", "unavailable")
+        }
         if !d.project.isEmpty { chip("PROJECT", d.project + (d.branch.isEmpty ? "" : " (\(d.branch))")) }
     }
 
     private static func width(_ s: String, _ f: NSFont) -> CGFloat {
         NSAttributedString(string: s, attributes: [.font: f]).size().width
+    }
+
+    /// How old the usage numbers are, once they are old enough to be worth saying. Nil while they
+    /// are newer than one refresh interval, when "now" is close enough to the truth.
+    static func shortAge(_ at: Date, now: Date = Date()) -> String? {
+        let m = Int(now.timeIntervalSince(at) / 60)
+        guard m >= 16 else { return nil }
+        if m >= 24 * 60 { return "\(m / 1440)d ago" }
+        return m >= 60 ? "\(m / 60)h ago" : "\(m)m ago"
     }
 
     private static func resetIn(_ epoch: Double) -> String {
