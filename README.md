@@ -2,6 +2,8 @@
 
 A little Claude guy on your MacBook Touch Bar that shows what Claude Code is doing!
 
+> **This is a fork** of [nokzon/touchbar-claude](https://github.com/nokzon/touchbar-claude). Everything in the original works the same; what it adds is **account-wide plan usage** — your 5-hour and weekly percentages — so they show up for every session, not just Claude Code in Terminal, and on the main bar when nothing is running. It reads them from Claude Code's own `/usage`, never from cookies, tokens or Anthropic's API. See "Why can't I see my usage limits?" below for what it shows, and [How the usage numbers are read](#how-the-usage-numbers-are-read) for how.
+
 <img width="900" alt="image" src="https://github.com/user-attachments/assets/f6561446-86c8-4908-834e-499452944474" />
 
 <br>
@@ -183,6 +185,32 @@ To hear about new versions, click **Watch → Custom → Releases** at the top o
 ```
 
 That removes its hooks, files and start-at-login, then deletes the app. Your own hooks and status line stay, and your settings from before the last install are in `~/.claude/settings.json.claudebar-backup`.
+
+<br>
+
+## How the usage numbers are read
+
+Only for the curious — nothing here needs setting up.
+
+Every 15 minutes, and after your Mac wakes, the app runs Claude Code's own usage command in the background:
+
+```
+claude -p "/usage" --output-format json --no-session-persistence --settings '{"disableAllHooks":true}'
+```
+
+It reads the two summary lines that come back and nothing else — not the "What's contributing to your usage?" breakdown below them, and not a week line for a single model. The `4h 30m of 5h` in the middle is time *elapsed*, so it is ignored too.
+
+Deliberate choices, in case you are reading the code:
+
+- **No credentials are touched.** No keychain, no OAuth tokens, no cookies, and no call to Anthropic. The CLI already knows, so it does the asking.
+- **The run leaves no trace.** `--no-session-persistence` saves no session, `disableAllHooks` stops it triggering this app's own hooks, and it runs in its own empty folder (`~/.claude/claudebar/usage-cwd`) so it never picks up a project's files or settings.
+- **The binary is found by path**, not by name (`~/.local/bin/claude`, Homebrew, `/usr/local/bin`, `~/.claude/local`). An app started at login gets a minimal `PATH`, and `claude` in your shell may be a function wrapping the real thing.
+- **Nothing is guessed.** If a run reports no plan usage, the details view says `USAGE unavailable`; a percentage disappears once its reset time passes rather than being shown as current; and the age is shown once the numbers are more than a quarter of an hour old.
+- **One run at a time**, with a 60-second timeout, and it asks less often while it keeps failing (15 minutes, doubling to at most an hour).
+
+`"build/Touchbar Claude.app/Contents/MacOS/TouchbarClaude" --selftest` checks the parser against saved output — including the cost-only case, a reset read across New Year, and dropping a window past its reset — and exits non-zero if anything fails.
+
+Reading your account's usage this way costs no tokens: the command runs no model turn.
 
 <br>
 
