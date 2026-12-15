@@ -54,6 +54,12 @@ enum ClaudeUsage {
         .appendingPathComponent(".claude/claudebar/usage-cwd")
 
     static func start() {
+        if Demo.active {   // the same made-up numbers as the demo's details, and no CLI run:
+            let now = Date().timeIntervalSince1970   // "nothing is read from ~/.claude" stays true
+            snapshot = Snapshot(fiveHour: 23, fiveReset: now + 2 * 3600 + 14 * 60,
+                                week: 41, weekReset: now + 3 * 86400 + 5 * 3600)
+            return
+        }
         guard binary != nil else { lastRunFailed = true; return }   // no CLI on this Mac
         Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in tick() }
         NSWorkspace.shared.notificationCenter.addObserver(

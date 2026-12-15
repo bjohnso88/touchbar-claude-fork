@@ -236,14 +236,6 @@ final class StatusModel {
         let isPreview = preview != nil
         switch mood {
         case .idle:
-            // Nothing running: the bar has room for the account's plan usage instead.
-            if sessions.isEmpty, let u = ClaudeUsage.usable {
-                var parts: [String] = []
-                if let p = u.fiveHour { parts.append("5h \(Int(p.rounded()))%") }
-                if let p = u.week { parts.append("week \(Int(p.rounded()))%") }
-                if let age = DetailsRenderer.shortAge(u.at) { parts.append(age) }
-                if !parts.isEmpty { return Scene(mood: .idle, t: t, title: "Ready", subtitle: parts.joined(separator: " · ")) }
-            }
             return Scene(mood: .idle, t: t, title: "Ready", subtitle: "Waiting for your prompt")
         case .waiting:
             let n = waiting.count
@@ -472,7 +464,8 @@ final class MascotView: NSView {
             // Two or more sessions: one chip per session instead of the status text.
             Renderer.draw(c, bounds: bounds, scene: model.scene(), compact: false, text: false)
             // The Control Strip can cover the bar's right end, so stop where the view is still visible.
-            let maxX = min(bounds.maxX, visibleRect.isEmpty ? bounds.maxX : visibleRect.maxX) - 4
+            let visible = min(bounds.maxX, visibleRect.isEmpty ? bounds.maxX : visibleRect.maxX) - 4
+            let maxX = Renderer.drawUsage(c, bounds: bounds, maxX: visible)
             let row = ChipsRenderer.draw(c, from: Renderer.textX(bounds), to: maxX, bounds: bounds, chips: chips,
                                          pressed: pressedChip, pressLevel: pressLevel, scroll: rowScroll, slide: true)
             chipHits = row.hits

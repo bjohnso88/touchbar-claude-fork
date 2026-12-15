@@ -377,6 +377,65 @@ enum Renderer {
         return bounds.minX + 8 + 22 * s0 + 206 * s0 + 10
     }
 
+    private static let usageLabelFont = NSFont.systemFont(ofSize: 9, weight: .semibold)
+    private static let usageValueFont = NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .medium)
+    private static let usageGauge: CGFloat = 28
+
+    /// The account's plan usage, at the far end of the bar, clear of what the mascot is saying.
+    /// Returns where everything else must stop; `maxX` unchanged when there is nothing to show.
+    static func drawUsage(_ c: CGContext, bounds: CGRect, maxX: CGFloat) -> CGFloat {
+        guard let u = ClaudeUsage.usable else { return maxX }
+        var groups: [(label: String, pct: Double?)] = []
+        // Old numbers say so rather than passing for current ones.
+        if let age = DetailsRenderer.shortAge(u.at) { groups.append((age.uppercased(), nil)) }
+        // The label carries how long is left of the window, as the details view writes it.
+        func head(_ name: String, _ reset: Double?) -> String {
+            guard let r = reset else { return name }
+            return "\(name) ↻\(DetailsRenderer.resetIn(r))"
+        }
+        if let p = u.fiveHour { groups.append((head("5H", u.fiveReset), p)) }
+        if let p = u.week { groups.append((head("WK", u.weekReset), p)) }
+        guard !groups.isEmpty else { return maxX }
+
+        func textWidth(_ s: String, _ f: NSFont) -> CGFloat {
+            NSAttributedString(string: s, attributes: [.font: f]).size().width
+        }
+        func groupWidth(_ g: (label: String, pct: Double?)) -> CGFloat {
+            let label = textWidth(g.label, usageLabelFont)
+            guard let p = g.pct else { return label }
+            return max(label, usageGauge + 6 + textWidth("\(Int(p.rounded()))%", usageValueFont))
+        }
+        let total = groups.map(groupWidth).reduce(0, +) + CGFloat(groups.count - 1) * 17
+        // A bar too narrow for both this and the mascot's text keeps the text.
+        guard maxX - total - 10 > textX(bounds) + 60 else { return maxX }
+
+        var x = maxX - total
+        let left = x
+        for (i, g) in groups.enumerated() {
+            if i > 0 {
+                c.setFillColor(CGColor(gray: 1, alpha: 0.15))
+                c.fill(CGRect(x: x - 9, y: bounds.minY + 5, width: 1, height: bounds.height - 10))
+            }
+            label(g.label, at: NSPoint(x: x, y: bounds.minY + 1))
+            if let p = g.pct {
+                DetailsRenderer.gauge(c, x: x, y: bounds.minY + 18, pct: p / 100, width: usageGauge)
+                value("\(Int(p.rounded()))%", at: NSPoint(x: x + usageGauge + 6, y: bounds.minY + 13))
+            }
+            x += groupWidth(g) + 17
+        }
+        return left - 10
+    }
+
+    private static func label(_ s: String, at p: NSPoint) {
+        NSAttributedString(string: s, attributes: [.font: usageLabelFont,
+                                                  .foregroundColor: NSColor(white: 1, alpha: 0.45)]).draw(at: p)
+    }
+
+    private static func value(_ s: String, at p: NSPoint) {
+        NSAttributedString(string: s, attributes: [.font: usageValueFont,
+                                                  .foregroundColor: NSColor.white]).draw(at: p)
+    }
+
     /// `text: false` draws only the mascot, leaving the rest of the full bar to the session chips.
     static func draw(_ c: CGContext, bounds: CGRect, scene: Scene, compact: Bool, text: Bool = true) {
         let s0 = bounds.height / G.viewUnits
@@ -386,7 +445,7 @@ enum Renderer {
         let x0: CGFloat = (compact ? bounds.minX + 2 + 10 * s0 : bounds.minX + 8 + 22 * s0) + keepCentre
 
         if !compact && text {
-            drawText(scene, x: textX(bounds), maxX: bounds.maxX - 6, bounds: bounds)
+            drawText(scene, x: textX(bounds), maxX: drawUsage(c, bounds: bounds, maxX: bounds.maxX - 6), bounds: bounds)
         }
 
         c.saveGState()

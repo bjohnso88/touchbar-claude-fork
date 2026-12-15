@@ -194,7 +194,8 @@ enum DetailsRenderer {
         return m >= 60 ? "\(m / 60)h ago" : "\(m)m ago"
     }
 
-    private static func resetIn(_ epoch: Double) -> String {
+    /// How long until a window resets, e.g. "2h14m" or "3d5h". Shared with the main bar.
+    static func resetIn(_ epoch: Double) -> String {
         let m = Int(max(0, epoch - Date().timeIntervalSince1970) / 60)
         if m >= 24 * 60 { return "\(m / 1440)d\(m % 1440 / 60)h" }
         return m >= 60 ? "\(m / 60)h\(m % 60)m" : "\(m)m"

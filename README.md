@@ -2,7 +2,7 @@
 
 A little Claude guy on your MacBook Touch Bar that shows what Claude Code is doing!
 
-> **This is a fork** of [nokzon/touchbar-claude](https://github.com/nokzon/touchbar-claude). Everything in the original works the same; what it adds is **account-wide plan usage** — your 5-hour and weekly percentages — so they show up for every session, not just Claude Code in Terminal, and on the main bar when nothing is running. It reads them from Claude Code's own `/usage`, never from cookies, tokens or Anthropic's API. See "Why can't I see my usage limits?" below for what it shows, and [How the usage numbers are read](#how-the-usage-numbers-are-read) for how.
+> **This is a fork** of [nokzon/touchbar-claude](https://github.com/nokzon/touchbar-claude). Everything in the original works the same; what [Bix Johnson](https://github.com/bjohnso88) added here is **account-wide plan usage** — your 5-hour and weekly percentages, each with how long is left of its window — sitting at the far end of the bar at all times, for every session and not just Claude Code in Terminal. It reads them from Claude Code's own `/usage`, never from cookies, tokens or Anthropic's API. See "Why can't I see my usage limits?" below for what it shows, and [How the usage numbers are read](#how-the-usage-numbers-are-read) for how.
 
 <img width="900" alt="image" src="https://github.com/user-attachments/assets/f6561446-86c8-4908-834e-499452944474" />
 
@@ -109,7 +109,7 @@ Where they come from, and what you'll see:
 
 - **A Terminal session's own numbers** come from the status line, as before, and win when they're fresh.
 - **Otherwise the `/usage` numbers** fill in, with a **READ** chip saying how old they are once they're more than a quarter of an hour stale.
-- **With nothing running at all**, the main bar shows them next to "Ready".
+- **They sit at the far right of the bar**, whatever the mascot is doing, so you can see them at a glance without tapping. Each one says how long is left of its window — `5H ↻2h13m`, `WK ↻3d4h` — next to the percentage. The mascot's text and the session buttons stop short of them; on a narrow bar the text wins and they step out of the way.
 - **`USAGE unavailable`** means that run didn't report plan usage — usually an API key rather than a Claude subscription, since only a subscription has these limits.
 - A percentage disappears once its reset time passes, rather than being shown as if it were current.
 
@@ -216,7 +216,7 @@ Reading your account's usage this way costs no tokens: the command runs no model
 
 ## Credits
 
-This is a fork of [nokzon/touchbar-claude](https://github.com/nokzon/touchbar-claude), adding account-wide plan usage read from Claude Code's own `/usage`.
+This is a fork of [nokzon/touchbar-claude](https://github.com/nokzon/touchbar-claude). The account-wide plan usage on the bar — the 5-hour and weekly percentages with their countdowns, read from Claude Code's own `/usage` — was added by [Bix Johnson](https://github.com/bjohnso88). Everything else is Janelle Tan's.
 
 The mascot's animations were helped along by [Reverse-Engineering Claude.ai's Mascot Animations with SVG and GSAP](https://tympanus.net/codrops/2026/05/05/reverse-engineering-claude-ais-mascot-animations-with-svg-and-gsap/) on Codrops.
 
