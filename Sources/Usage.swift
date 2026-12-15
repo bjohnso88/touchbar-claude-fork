@@ -24,10 +24,11 @@ enum ClaudeUsage {
     }
 
     private(set) static var snapshot: Snapshot?
-    /// Set once a run finished but its output held no plan usage (a cost-only run: no subscription
-    /// login), or the run itself failed. Until the first run finishes both of these stay empty and
-    /// the bar behaves exactly as it did before.
-    private(set) static var isUnavailable = false
+    private static var lastRunFailed = false
+    /// True once a run has failed or reported no plan usage (a cost-only run: no subscription
+    /// login) and nothing current is left to show. Until the first run finishes this stays false
+    /// and the bar behaves exactly as it did before.
+    static var isUnavailable: Bool { lastRunFailed && usable == nil }
 
     static var usable: Snapshot? { snapshot?.current() }
 
@@ -53,7 +54,7 @@ enum ClaudeUsage {
         .appendingPathComponent(".claude/claudebar/usage-cwd")
 
     static func start() {
-        guard binary != nil else { isUnavailable = true; return }
+        guard binary != nil else { lastRunFailed = true; return }   // no CLI on this Mac
         Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in tick() }
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
@@ -76,15 +77,15 @@ enum ClaudeUsage {
         running = false
         if let out, let s = parse(out) {
             snapshot = s
-            isUnavailable = false
+            lastRunFailed = false
             backoff = every
         } else {
-            // Keep the last good numbers (they may still be inside their window) but say so if
-            // there are none, and ask less often while it keeps failing.
-            isUnavailable = usable == nil
+            // Keep the last good numbers: they may still be inside their window, and they carry
+            // their age. Ask less often while it keeps failing.
+            lastRunFailed = true
             backoff = min(maxBackoff, backoff * 2)
         }
-        nextRun = Date().addingTimeInterval(out == nil || snapshot == nil ? backoff : every)
+        nextRun = Date().addingTimeInterval(lastRunFailed ? backoff : every)
     }
 
     private static func capture(_ bin: String) -> String? {
