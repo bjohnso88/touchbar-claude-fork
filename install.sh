@@ -62,7 +62,11 @@ PY
 
 uninstall() {
   if [ -f "$SETTINGS" ]; then
-    python3 - "$SETTINGS" <<'PY'
+    # Its own name: .claudebar-backup is the one install made, i.e. your settings from before
+    # Touchbar Claude, and uninstalling must not write over it.
+    cp "$SETTINGS" "$SETTINGS.claudebar-uninstall-backup"
+    # `|| ...`: a settings.json we can't parse must not stop the rest of the uninstall (set -e).
+    python3 - "$SETTINGS" <<'PY' || echo "Couldn't read $SETTINGS, so its Touchbar Claude hooks are still listed there. Remove the \"claudebar-hook.sh\" entries by hand; they do nothing now."
 import json, sys
 p = sys.argv[1]
 s = json.load(open(p))
@@ -95,6 +99,11 @@ PY
   rm -f "$AGENT"
   pkill -x TouchbarClaude 2>/dev/null || true
   rm -rf "$HOOK_DIR"
+  # Claude Code makes a project folder for the empty directory the /usage runs use. Nothing is
+  # saved in it (--no-session-persistence), so take it away when it is empty and leave it alone
+  # if it somehow isn't.
+  usage_project="$HOME/.claude/projects/$(printf '%s' "$HOME/.claude/claudebar/usage-cwd" | tr '/.' '--')"
+  [ -d "$usage_project" ] && find "$usage_project" -type d -empty -delete 2>/dev/null
   tccutil reset AppleEvents "$BUNDLE_ID" >/dev/null 2>&1 || true   # its permission to control Terminal
   echo "Touchbar Claude removed: its Claude Code hooks, files and start-at-login are gone."
   echo "To delete the app too, delete this folder: $(pwd)"
