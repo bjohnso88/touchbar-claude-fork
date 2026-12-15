@@ -158,6 +158,15 @@ final class StatusModel {
         }
         var l: Limits?
         if let sid, let d { l = Limits.read(sessionId: sid, details: d) }
+        // Only Claude Code in Terminal writes a status line, and its numbers go stale within
+        // minutes; the `/usage` run fills whichever window it left empty. Context limit is
+        // per-session and stays with the status line.
+        if l?.fiveHour == nil || l?.week == nil, let u = ClaudeUsage.usable {
+            var m = l ?? Limits()
+            if m.fiveHour == nil, let p = u.fiveHour { m.fiveHour = p; m.fiveReset = u.fiveReset; m.usageFrom = u.at }
+            if m.week == nil, let p = u.week { m.week = p; m.weekReset = u.weekReset; m.usageFrom = u.at }
+            l = m
+        }
         detailCache = (now, sid, d, l)
         return (d, l)
     }
@@ -227,6 +236,14 @@ final class StatusModel {
         let isPreview = preview != nil
         switch mood {
         case .idle:
+            // Nothing running: the bar has room for the account's plan usage instead.
+            if sessions.isEmpty, let u = ClaudeUsage.usable {
+                var parts: [String] = []
+                if let p = u.fiveHour { parts.append("5h \(Int(p.rounded()))%") }
+                if let p = u.week { parts.append("week \(Int(p.rounded()))%") }
+                if let age = DetailsRenderer.shortAge(u.at) { parts.append(age) }
+                if !parts.isEmpty { return Scene(mood: .idle, t: t, title: "Ready", subtitle: parts.joined(separator: " · ")) }
+            }
             return Scene(mood: .idle, t: t, title: "Ready", subtitle: "Waiting for your prompt")
         case .waiting:
             let n = waiting.count
@@ -580,6 +597,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
 
         startTimer()
         pauseWhileScreensSleep()
+        ClaudeUsage.start()
     }
 
     private func frame() {
@@ -701,6 +719,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
 if CommandLine.arguments.contains("--check-terminal-permission") {
     print(TerminalTabs.permissionStatus())
     exit(0)
+}
+
+// `TouchbarClaude --selftest`: checks the plan-usage parser against saved `/usage` output.
+if CommandLine.arguments.contains("--selftest") {
+    exit(ClaudeUsage.selfTest() ? 0 : 1)
 }
 
 let app = NSApplication.shared

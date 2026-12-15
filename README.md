@@ -101,7 +101,17 @@ The first tap asks whether Touchbar Claude may control Terminal: click **Allow**
 
 ### Why can't I see my usage limits? (≖_≖ )
 
-Claude Code only shares them in Terminal, and only with a Claude subscription (not API keys). They're hidden when they might be out of date, so if they're missing, send a message in that session and hold its session button again.
+This fork also reads your account's plan usage straight from Claude Code, so the 5-hour and weekly bars show up whatever you run your sessions in. Every 15 minutes (and after your Mac wakes) it runs `claude -p "/usage"` in the background, with hooks off and nothing saved to disk, and reads the two percentages it prints. Nothing else is read: no cookies, no tokens, no keychain, and no call to Anthropic.
+
+Where they come from, and what you'll see:
+
+- **A Terminal session's own numbers** come from the status line, as before, and win when they're fresh.
+- **Otherwise the `/usage` numbers** fill in, with a **READ** chip saying how old they are once they're more than a quarter of an hour stale.
+- **With nothing running at all**, the main bar shows them next to "Ready".
+- **`USAGE unavailable`** means that run didn't report plan usage — usually an API key rather than a Claude subscription, since only a subscription has these limits.
+- A percentage disappears once its reset time passes, rather than being shown as if it were current.
+
+The **context limit** is per session, so it still comes from the status line only.
 
 Using your own status line? See [Already have a status line?](#already-have-a-status-line)
 
@@ -114,7 +124,7 @@ You need a MacBook Pro with a Touch Bar, and Apple's Command Line Tools to build
 Paste this into Terminal:
 
 ```bash
-git clone https://github.com/nokzon/touchbar-claude.git ~/touchbar-claude && ~/touchbar-claude/install.sh --login
+git clone https://github.com/bjohnso88/touchbar-claude-fork.git ~/touchbar-claude && ~/touchbar-claude/install.sh --login
 ```
 
 That builds the app, adds its Claude Code hooks, and starts it now and whenever you log in (leave off `--login` to start it yourself). Sessions already open show up after their next prompt.
@@ -160,7 +170,7 @@ Touchbar Claude doesn't update itself. To get the latest version:
 ~/touchbar-claude/install.sh --update
 ```
 
-That gets the latest version, rebuilds and restarts it.
+That pulls the latest version **of this fork** (`bjohnso88/touchbar-claude-fork`), rebuilds and restarts it. To take changes from the original instead, pull `nokzon/touchbar-claude` yourself and rebuild.
 
 To hear about new versions, click **Watch → Custom → Releases** at the top of the GitHub page.
 
@@ -177,6 +187,8 @@ That removes its hooks, files and start-at-login, then deletes the app. Your own
 <br>
 
 ## Credits
+
+This is a fork of [nokzon/touchbar-claude](https://github.com/nokzon/touchbar-claude), adding account-wide plan usage read from Claude Code's own `/usage`.
 
 The mascot's animations were helped along by [Reverse-Engineering Claude.ai's Mascot Animations with SVG and GSAP](https://tympanus.net/codrops/2026/05/05/reverse-engineering-claude-ais-mascot-animations-with-svg-and-gsap/) on Codrops.
 
