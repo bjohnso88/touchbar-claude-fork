@@ -726,6 +726,16 @@ if CommandLine.arguments.contains("--selftest") {
     exit(ClaudeUsage.selfTest() ? 0 : 1)
 }
 
+// Belt and braces for the same thing: whatever started this copy (launchd, `open`, Finder), if
+// another one is already running, leave the Touch Bar to it. The lower pid wins, so two copies
+// starting at the same moment still leave exactly one. After the flags above, since
+// `./install.sh --check` deliberately runs a second copy to ask about its own permissions.
+if let id = Bundle.main.bundleIdentifier,
+   NSRunningApplication.runningApplications(withBundleIdentifier: id)
+       .contains(where: { $0.processIdentifier < getpid() }) {
+    exit(0)
+}
+
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate
