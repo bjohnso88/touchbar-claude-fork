@@ -182,7 +182,7 @@ To hear about new versions, click **Watch → Custom → Releases** at the top o
 ~/touchbar-claude/install.sh --uninstall && rm -rf ~/touchbar-claude
 ```
 
-That removes its hooks, files and start-at-login, then deletes the app. Your own hooks and status line stay, and your settings from before the last install are in `~/.claude/settings.json.claudebar-backup`.
+That removes its hooks, files and start-at-login, then deletes the app. Your own hooks and status line stay, and your settings from before the last install are in `~/.claude/settings.json.claudebar-backup`. Uninstalling keeps a copy of how they looked just before it ran, too, in `~/.claude/settings.json.claudebar-uninstall-backup`.
 
 <br>
 
