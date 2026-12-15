@@ -60,6 +60,14 @@ print(("ready" if is_shell and m else "manual") + "\t" + script + "\t" + (m.grou
 PY
 }
 
+# Stop any copy that is already running, and wait for it to actually go: a second copy means a
+# second mascot in the menu bar, two sets of hook polling and two usage runs.
+stop_running() {
+  pkill -x TouchbarClaude 2>/dev/null || true
+  i=0
+  while pgrep -x TouchbarClaude >/dev/null 2>&1 && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+}
+
 uninstall() {
   if [ -f "$SETTINGS" ]; then
     python3 - "$SETTINGS" <<'PY'
@@ -190,15 +198,14 @@ PY
 </dict></plist>
 PLIST
     launchctl unload "$AGENT" 2>/dev/null || true
-    launchctl load "$AGENT"
+    stop_running
+    launchctl load "$AGENT"   # RunAtLoad starts it, so don't also `open` it
     login_note="It starts by itself when you log in."
   else
+    stop_running
+    open "build/Touchbar Claude.app"
     login_note="To start it whenever you log in: ./install.sh --login"
   fi
-
-  pkill -x TouchbarClaude 2>/dev/null || true
-  sleep 0.5
-  open "build/Touchbar Claude.app"
   echo
   echo "Touchbar Claude is running. Look at your Touch Bar."
   echo "Claude sessions already open show up after their next prompt."
