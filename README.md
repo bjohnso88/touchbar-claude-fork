@@ -109,7 +109,7 @@ Where they come from, and what you'll see:
 
 - **A Terminal session's own numbers** come from the status line, as before, and win when they're fresh.
 - **Otherwise the `/usage` numbers** fill in, with a **READ** chip saying how old they are once they're more than a quarter of an hour stale.
-- **With nothing running at all**, the main bar shows them next to "Ready".
+- **They sit at the far right of the bar**, whatever the mascot is doing, so you can see them at a glance without tapping. The mascot's text and the session buttons stop short of them; on a narrow bar the text wins and they step out of the way.
 - **`USAGE unavailable`** means that run didn't report plan usage — usually an API key rather than a Claude subscription, since only a subscription has these limits.
 - A percentage disappears once its reset time passes, rather than being shown as if it were current.
 
